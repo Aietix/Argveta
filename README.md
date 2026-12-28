@@ -1,43 +1,62 @@
-# Argveta — recursively discover subdomains using the VirusTotal API
+# Argveta
 
-Argveta asks VirusTotal for the known subdomains of a domain, then asks again for every subdomain it finds, walking the whole tree (`example.com` → `dev.example.com` → `api.dev.example.com` …). Many passive tools only query the root, so this often finds deeper names they miss.
+**Passive, recursive subdomain discovery powered by VirusTotal.**
 
-It is fully passive: the only host it contacts is `virustotal.com`.
+Argveta asks VirusTotal for the known subdomains of a domain, then repeats the question for every subdomain it finds (`example.com` → `dev.example.com` → `api.dev.example.com` → …). This can reveal deeper names that a single query on the root domain misses.
+
+- **Passive:** only contacts `virustotal.com`, never the target
+- **Resumable:** with `--state`, continues where it stopped after Ctrl+C or a used-up daily quota
+- **Quota-aware:** rate-limited for the free tier, with optional request and depth limits
+- **Scope-aware:** skips the out-of-scope hosts you list
+- **Pipeline-friendly:** subdomains go to stdout, logs to stderr
 
 ## ⚙️ Requirements
 
-- Python `3.8+`
-- `requests`
-- A VirusTotal API key
+- Python 3.8 or newer. A [currently supported version](https://devguide.python.org/versions/) is recommended; tested up to 3.15
+- A [VirusTotal](https://www.virustotal.com/) API key (a free one works)
 
-## 🚀 Installation
+## 🚀 Quick start
+
+Run it in a virtual environment, which keeps its dependencies separate from your system Python:
 
 ```bash
 git clone https://github.com/Aietix/Argveta.git
 cd Argveta
-pipx install .          # installs the `argveta` command
-# or: pip install -r requirements.txt && python3 argveta.py ...
+
+python3 -m venv .venv
+source .venv/bin/activate        # Windows (PowerShell): .venv\Scripts\Activate.ps1
+python -m pip install .
+
+export VT_API_KEY='your_api_key' # Windows (PowerShell): $env:VT_API_KEY='your_api_key'
+argveta example.com -m 5         # small first run: at most 5 API requests
 ```
 
-## 🔑 Setup
+Results are printed and saved to `example.com.csv`. Run `deactivate` to leave the environment. In a new terminal, activate it and set `VT_API_KEY` again before using `argveta`.
 
-1. Get an API key from [VirusTotal](https://www.virustotal.com/).
-2. Export it:
+### Other ways to install
 
-    ```bash
-    export VT_API_KEY='your_api_key'
-    ```
+```bash
+# As a global command, with pipx managing the environment
+pipx install .
+
+# Without installing Argveta itself (inside an activated venv)
+python -m pip install -r requirements.txt
+python argveta.py example.com
+```
 
 ## 🛠️ Usage
 
 ```bash
+# One domain
 argveta example.com
-```
 
-Subdomains are printed to **stdout** as they are found. Logs go to **stderr**, so piping works:
+# Several domains, saved as JSON
+argveta example.com example.org -f json -o results.json
 
-```bash
+# Feed other tools
 argveta example.com -silent | dnsx -silent | httpx -silent
+
+# Domains from stdin, skipping out-of-scope hosts
 cat roots.txt | argveta -silent -x out_of_scope.txt > subs.txt
 ```
 
@@ -113,8 +132,11 @@ If a run stops or fails before finding anything, an existing output file is left
 
 ## 🧰 Development
 
+In an activated virtual environment:
+
 ```bash
-python3 -m unittest -v
+python -m pip install -r requirements.txt
+python -m unittest -v
 ```
 
 ## ⚠️ Notes
