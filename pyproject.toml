@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "argveta"
+version = "2.0.0"
+description = "Recursively discover subdomains using the VirusTotal API"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = ["requests>=2.25"]
+
+[project.scripts]
+argveta = "argveta:cli"
+
+[tool.setuptools]
+py-modules = ["argveta"]
